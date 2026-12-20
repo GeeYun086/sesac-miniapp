@@ -66,14 +66,18 @@ def load_corpus():
     return revision, paragraphs
 
 
+def normalize_database_url(value):
+    url = re.sub(r"^SUPABASE_DB_URL\s*=\s*", "", value.strip())
+    if len(url) >= 2 and url[0] in {"'", '"'} and url[0] == url[-1]:
+        url = url[1:-1].strip()
+    return re.sub(r"^postgresql\+(?:asyncpg|psycopg2?)://", "postgresql://", url)
+
+
 def connect_database():
     database_url = os.getenv("SUPABASE_DB_URL", "").strip()
     if not database_url:
         raise RagSetupError("운영 문서 검색을 사용하려면 배포 설정에 SUPABASE_DB_URL을 등록해 주세요.")
-    database_url = database_url.replace("postgresql+asyncpg://", "postgresql://", 1) if database_url.startswith(
-        "postgresql+asyncpg://"
-    ) else database_url
-    options = conninfo_to_dict(database_url)
+    options = conninfo_to_dict(normalize_database_url(database_url))
     options.setdefault("sslmode", "require")
     options.setdefault("connect_timeout", "10")
     return psycopg.connect(**options, prepare_threshold=None)
@@ -87,7 +91,7 @@ def database_error_message(error):
         marker in detail for marker in ("password authentication failed", "tenant or user not found", "no password supplied")
     ):
         return "Supabase 인증에 실패했습니다. 수업에서 쓰던 Session pooler 주소와 DB 사용자·비밀번호를 확인해 주세요."
-    if isinstance(error, psycopg.ProgrammingError):
+    if isinstance(error, psycopg.ProgrammingError) and not error.sqlstate:
         return "Supabase 연결 주소 형식을 확인해 주세요. Streamlit Secrets에 PostgreSQL 연결 주소 한 줄을 넣어 주세요."
     if isinstance(error, psycopg.OperationalError):
         return "Supabase 접속에 실패했습니다. Session pooler 주소(포트 5432)와 프로젝트의 실행 상태를 확인해 주세요."
