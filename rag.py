@@ -79,6 +79,21 @@ def connect_database():
     return psycopg.connect(**options, prepare_threshold=None)
 
 
+def database_error_message(error):
+    detail = str(error).lower()
+    if isinstance(error, psycopg.errors.InsufficientPrivilege):
+        return "운영 문서 조회 권한이 없습니다. 적재할 때 사용한 Supabase 프로젝트와 DB 계정을 확인해 주세요."
+    if error.sqlstate in {"28000", "28P01"} or any(
+        marker in detail for marker in ("password authentication failed", "tenant or user not found", "no password supplied")
+    ):
+        return "Supabase 인증에 실패했습니다. 수업에서 쓰던 Session pooler 주소와 DB 사용자·비밀번호를 확인해 주세요."
+    if isinstance(error, psycopg.ProgrammingError):
+        return "Supabase 연결 주소 형식을 확인해 주세요. Streamlit Secrets에 PostgreSQL 연결 주소 한 줄을 넣어 주세요."
+    if isinstance(error, psycopg.OperationalError):
+        return "Supabase 접속에 실패했습니다. Session pooler 주소(포트 5432)와 프로젝트의 실행 상태를 확인해 주세요."
+    return "Supabase에서 운영 문서를 조회하지 못했습니다. 배포 설정을 확인해 주세요."
+
+
 def embeddings():
     return UpstageEmbeddings(
         model=EMBEDDING_MODEL, base_url="https://api.upstage.ai/v1", request_timeout=30, max_retries=0
@@ -156,9 +171,9 @@ def search_paragraphs(question):
                 (CORPUS, revision, vector),
             ).fetchall()
     except psycopg.errors.UndefinedTable as error:
-        raise RagSetupError("운영 문서를 아직 적재하지 않았습니다.") from error
+        raise RagSetupError("이 Supabase 프로젝트에 운영 문서가 없습니다. 적재에 사용한 프로젝트를 확인해 주세요.") from error
     except psycopg.Error as error:
-        raise RagSetupError("Supabase 문서 검색에 연결하지 못했습니다. 배포 설정을 확인해 주세요.") from error
+        raise RagSetupError(database_error_message(error)) from error
     if not rows:
         raise RagSetupError("현재 버전의 운영 문서를 Supabase에 적재해 주세요.")
     return tuple(Paragraph(*row) for row in rows)
