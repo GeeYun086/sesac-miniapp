@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#151e2e">
+<title>리더 스타일 회의 보고 코치 · 미니 프로젝트 발표</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #151e2e;
+    --muted: #4d5869;
+    --paper: #f5f3ed;
+    --white: #ffffff;
+    --rule: #d7d9d6;
+    --mint: #b7ead0;
+    --green: #1b6049;
+    --pale-green: #e5f3eb;
+    --pale-violet: #eeeaf9;
+    --violet: #533985;
+    --amber: #ffe8ad;
+    --base: clamp(16px, 1.65vw, 23px);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--ink); color: var(--ink); font-size: var(--base); line-height: 1.52; }
+  [hidden] { display: none !important; }
+  h1, h2, h3, p, blockquote, figure, ol, pre { margin: 0; }
+  h1, h2, h3 { line-height: 1.15; letter-spacing: -.055em; word-break: keep-all; }
+  h1, h2 { font-size: clamp(36px, 5.2vw, 76px); }
+  h3 { font-size: clamp(22px, 2.25vw, 34px); }
+  p, li, blockquote { word-break: keep-all; overflow-wrap: anywhere; }
+  a { color: inherit; }
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid #328b8b; outline-offset: 4px; }
+  .deck { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; }
+  .stage { display: grid; align-items: center; min-width: 0; }
+  .slide { width: 100%; min-height: 100%; background: var(--paper); }
+  .frame {
+    width: min(100%, 1560px); margin: 0 auto; min-height: min(780px, calc(100dvh - 70px));
+    padding: clamp(26px, 4.4vw, 72px) clamp(22px, 5.5vw, 88px);
+    display: grid; align-content: center; gap: clamp(15px, 2.1vw, 32px);
+  }
+  .hero { background: var(--ink); color: var(--white); }
+  .hero .frame { grid-template-columns: 1.2fr 1fr; align-items: center; }
+  .hero-copy { display: grid; gap: clamp(14px, 2.1vw, 34px); }
+  .hero .kicker, .hero .project { color: var(--mint); }
+  .hero .lede { color: #dde5ee; }
+  .project { font-size: clamp(17px, 1.85vw, 25px); font-weight: 700; }
+  .kicker { color: var(--green); font-size: clamp(13px, 1.25vw, 17px); font-weight: 750; letter-spacing: .06em; }
+  .lede { max-width: 49ch; color: var(--muted); }
+  .case-file { background: #232e41; border: 1px solid #43526b; border-radius: 20px; padding: clamp(20px, 2.8vw, 44px); }
+  .case-file figcaption { font-weight: 700; margin-bottom: 15px; }
+  .case-row { padding: 15px 0; border-top: 1px solid #49566a; display: grid; gap: 6px; }
+  .case-row span { font-size: .75em; font-weight: 700; color: var(--mint); }
+  .case-row:nth-child(3) span { color: var(--amber); }
+  .grid-two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 2vw, 30px); }
+  .panel { background: var(--white); padding: clamp(16px, 2.4vw, 36px); border-radius: 18px; border: 1px solid var(--rule); min-width: 0; }
+  .panel h3 { margin: 8px 0 12px; }
+  .tag { font-size: .73em; font-weight: 750; color: var(--green); }
+  .input-note { color: var(--muted); font-size: .88em; margin-bottom: 12px; }
+  .result-note { border-top: 1px solid var(--rule); padding-top: 12px; }
+  .status { color: #523b04; background: var(--amber); font-weight: 750; padding: 2px 11px; border-radius: 999px; white-space: nowrap; }
+  .split-note { border-left: 4px solid var(--green); padding-left: 15px; font-size: .88em; }
+  .flow { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .flow li { background: var(--pale-green); padding: 12px 16px; border-radius: 10px; min-width: 0; font-size: .82em; }
+  .flow strong { display: block; color: var(--green); font-size: 1.06em; }
+  .implementation .panel { padding-block: clamp(14px, 1.5vw, 24px); }
+  .implementation h3 { font-size: clamp(20px, 1.9vw, 28px); }
+  .implementation p { font-size: .82em; }
+  pre { margin-top: 10px; padding: 11px 14px; background: var(--ink); color: var(--mint); border-radius: 9px; font: clamp(12px, 1.15vw, 17px)/1.5 Consolas, ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+  .guard { color: var(--muted); font-size: .8em; }
+  .checks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .metric { padding: 16px 20px; border-top: 3px solid var(--green); background: var(--white); border-radius: 0 0 12px 12px; }
+  .metric strong { color: var(--green); display: block; font: 750 clamp(31px, 4vw, 58px)/1.15 system-ui, sans-serif; letter-spacing: -.055em; }
+  .metric p { color: var(--muted); font-size: .78em; margin-top: 5px; }
+  .reviews { padding-block: clamp(13px, 1.5vw, 22px); }
+  .reviews h3 { font-size: clamp(20px, 2vw, 28px); margin-bottom: 9px; }
+  .reviews ol { padding-left: 1.4em; font-size: .84em; }
+  .reviews li + li { margin-top: 5px; }
+  .demo-grid { display: grid; grid-template-columns: .95fr 1.15fr; align-items: start; gap: clamp(13px, 2vw, 28px); }
+  .demo-grid .panel { padding: clamp(14px, 1.85vw, 27px); }
+  .demo-grid blockquote, .demo-grid .input-note { font-size: .82em; }
+  .transcript { background: var(--white); }
+  .transcript h3 { margin-bottom: 9px; }
+  .transcript blockquote p + p { margin-top: 5px; }
+  .transcript .input-note { margin: 11px 0 0; border-top: 1px solid var(--rule); padding-top: 10px; color: var(--ink); }
+  .results { display: grid; gap: 8px; }
+  .reply { background: var(--pale-green); border-radius: 12px; padding: 11px 15px; }
+  .reply.risk { background: var(--pale-violet); }
+  .reply h3 { font-size: .95em; letter-spacing: -.02em; margin-bottom: 4px; color: var(--green); }
+  .reply.risk h3 { color: var(--violet); }
+  .demo-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: .8em; }
+  .app-link { background: var(--green); color: var(--white); padding: 9px 15px; border-radius: 8px; font-weight: 750; text-decoration: none; white-space: nowrap; }
+  .app-link:hover { background: #144b3a; }
+  .controls { position: sticky; bottom: 0; z-index: 1; display: flex; color: var(--white); background: var(--ink); gap: 12px; align-items: center; justify-content: space-between; padding: 9px clamp(12px, 3vw, 45px); border-top: 1px solid #425065; }
+  .controls button { color: inherit; border: 1px solid #667288; border-radius: 7px; background: transparent; padding: 6px 12px; font-size: 15px; min-height: 38px; }
+  .controls button:hover:not(:disabled), .controls button[aria-current="step"] { background: var(--mint); color: var(--ink); border-color: var(--mint); }
+  .controls button:disabled { opacity: .44; cursor: default; }
+  .controls :focus-visible { outline-color: var(--mint); }
+  .controls output { font: 650 15px/1 system-ui, sans-serif; min-width: 3.5em; }
+  .page-list, .actions { display: flex; gap: 6px; }
+  .page-list button { min-width: 36px; padding-inline: 6px; }
+  .slide.enter { animation: reveal .2s ease-out; }
+  @keyframes reveal { from { opacity: .77; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .slide.enter { animation: none; } }
+  @media (min-width: 781px) and (max-height: 920px) {
+    .frame { padding-block: clamp(20px, 3.2vh, 30px); gap: clamp(12px, 2.3vh, 20px); }
+    h1, h2 { font-size: clamp(36px, min(5.2vw, 7.7vh), 66px); }
+    .flow li, .implementation .panel { padding-block: 10px; }
+    .implementation h3 { margin-top: 4px; margin-bottom: 8px; }
+    .demo-grid .panel { padding-block: 15px; }
+  }
+  @media (max-width: 780px) {
+    h1, h2 { font-size: clamp(36px, 7.5vw, 56px); }
+    .hero .frame, .grid-two, .demo-grid { grid-template-columns: 1fr; }
+    .slide { min-height: auto; }
+    .frame { min-height: calc(100dvh - 62px); align-content: start; }
+    .flow { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 490px) {
+    .controls { gap: 6px; padding-inline: 8px; flex-wrap: wrap; }
+    .controls button { padding-inline: 6px; font-size: 13px; }
+    .page-list button { min-width: 28px; }
+    .metric { padding-inline: 8px; }
+    .metric strong { font-size: 25px; }
+    .frame { padding-inline: 17px; }
+  }
+</style>
+</head>
+<body>
+<main class="deck">
+  <div class="stage" id="slides" aria-label="미니 프로젝트 발표 슬라이드">
+    <section class="slide hero" id="slide-1" aria-labelledby="title-1">
+      <div class="frame">
+        <div class="hero-copy">
+          <p class="kicker">01 문제</p>
+          <p class="project">리더 스타일 회의 보고 코치</p>
+          <h1 id="title-1">금요일 출시,<br>정말 확정됐을까?</h1>
+          <p class="lede">회의를 마친 리더와 실무자는 제안과 결정을 다시 구분하고, 근거를 찾아 다음 보고까지 준비해야 합니다.</p>
+        </div>
+        <figure class="case-file">
+          <figcaption>한 회의에 함께 나온 두 발언</figcaption>
+          <blockquote class="case-row"><span>기획 · 제안</span>“금요일 출시를 제안합니다.”</blockquote>
+          <blockquote class="case-row"><span>리더 · 보류</span>“출시 날짜는 QA 결과를 본 뒤 결정합시다.”</blockquote>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="slide-2" aria-labelledby="title-2">
+      <div class="frame">
+        <p class="kicker">02 해결</p>
+        <h2 id="title-2">결정을 확인하고<br>보고 초안을 만듭니다</h2>
+        <div class="grid-two">
+          <article class="panel">
+            <p class="tag">기능 1</p>
+            <h3>회의 결정 확인</h3>
+            <p class="input-note">입력 · 회의록과 확인 질문</p>
+            <p class="result-note">상태 <span class="status">보류</span>와 원문 근거를 표시합니다. 확정되지 않은 담당자와 기한은 <strong>미정</strong>으로 표시합니다.</p>
+          </article>
+          <article class="panel">
+            <p class="tag">기능 2</p>
+            <h3>리더용 보고 초안</h3>
+            <p class="input-note">입력 · 기능 1 결과와 리더 스타일</p>
+            <p class="result-note">보고 한 줄과 다음 확인 질문을 표시합니다. <strong>실행 중심</strong>은 담당·일정을, <strong>리스크 중심</strong>은 통과 기준·남은 이슈를 먼저 봅니다.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide implementation" id="slide-3" aria-labelledby="title-3">
+      <div class="frame">
+        <p class="kicker">03 구현</p>
+        <h2 id="title-3">줄 번호를 받아<br>회의 원문을 보여줍니다</h2>
+        <ol class="flow" aria-label="기능 1 데이터 흐름">
+          <li><strong>입력 확인</strong>Streamlit에서 회의록과 질문 입력</li>
+          <li><strong>번호 붙이기</strong>회의록에 줄 번호를 붙여 전송</li>
+          <li><strong>결정 분석</strong>Solar Mini 4.5가 상태·근거 번호를 JSON으로 반환</li>
+          <li><strong>원문 표시</strong>유효한 번호로 회의록에서 근거 문장 선택</li>
+        </ol>
+        <div class="grid-two">
+          <article class="panel">
+            <h3>기능 1 · 프롬프트와 코드</h3>
+            <p>같은 사안의 마지막 결정을 따르고, QA 공유일을 출시일로 옮기지 않습니다.</p>
+            <pre><code>evidence = tuple(
+    lines[number] for number in sorted(set(line_numbers))
+)</code></pre>
+          </article>
+          <article class="panel">
+            <h3>기능 2 · 스타일이 바꾸는 범위</h3>
+            <p>결정 상태와 요약을 보고 첫 부분에 그대로 넣습니다. Solar는 선택한 스타일에 맞춘 <strong>우선 확인 사항과 질문</strong>을 생성합니다.</p>
+          </article>
+        </div>
+        <p class="guard">스타터의 기능 함수 두 곳을 바꿨습니다. 회의록이나 질문이 비어 있으면 안내하고 Solar를 호출하지 않습니다.</p>
+      </div>
+    </section>
+
+    <section class="slide" id="slide-4" aria-labelledby="title-4">
+      <div class="frame">
+        <p class="kicker">04 검증</p>
+        <h2 id="title-4">테스트하고, 리뷰 지적을<br>화면에서 다시 확인했습니다</h2>
+        <div class="checks">
+          <article class="metric"><strong>4/4</strong>화면 테스트<p>결정 · 보고 · 공백 · 주제 밖</p></article>
+          <article class="metric"><strong>8/8</strong>요구사항 점검<p>마지막 전체 화면 검증</p></article>
+          <article class="metric"><strong>3/3</strong>Solar 자동 평가<p>입력 1·2·4, 두 차례 모두 통과</p></article>
+        </div>
+        <article class="panel reviews">
+          <h3>AI 코드 리뷰를 보고 고친 점</h3>
+          <ol>
+            <li>빈 회의록과 빈 질문을 각각 안내하도록 공통 검사를 적용했습니다.</li>
+            <li>입력 변경 후 보고 영역에서 재확인 안내를 한 번만 보이게 정리했습니다. 이때 이전 초안은 숨겨지고 호출은 0회였습니다.</li>
+          </ol>
+        </article>
+        <p class="split-note">공개 앱은 시크릿 창에서 로그인 없이 열어 결정 확인과 두 스타일의 초안 생성을 검증했습니다.</p>
+      </div>
+    </section>
+
+    <section class="slide" id="slide-5" aria-labelledby="title-5">
+      <div class="frame">
+        <p class="kicker">05 시연</p>
+        <h2 id="title-5">결정은 보류,<br>질문은 달라집니다</h2>
+        <div class="demo-grid">
+          <article class="panel transcript">
+            <p class="tag">시연에 넣을 가상 회의록</p>
+            <h3>금요일 출시 제안</h3>
+            <blockquote>
+              <p>기획: 금요일 출시를 제안합니다.</p>
+              <p>QA: 핵심 테스트 결과는 목요일에 공유하겠습니다.</p>
+              <p>리더: 출시 날짜는 QA 결과를 본 뒤 결정합시다. 출시 담당도 그때 정하겠습니다.</p>
+            </blockquote>
+            <p class="input-note"><strong>확인 질문</strong>　금요일 출시가 확정됐나요?</p>
+          </article>
+          <div class="results">
+            <p><span class="status">보류</span>　담당자·기한 미정</p>
+            <article class="reply">
+              <h3>실행 중심</h3>
+              <blockquote>“QA 결과 공유 후 출시 결정과 담당자를 <strong>누가 언제까지</strong> 정할지 정하셨나요?”</blockquote>
+            </article>
+            <article class="reply risk">
+              <h3>리스크 중심</h3>
+              <blockquote>“QA에서 <strong>어떤 결과가</strong> 나오면 출시를 진행하고 어떤 결과면 보류할지 기준을 정해 두셨나요?”</blockquote>
+            </article>
+          </div>
+        </div>
+        <p class="demo-footer">
+          <span>결정 확인 → 실행 중심 초안 → 리스크 중심 초안</span>
+          <a class="app-link" href="https://sesac-meeting-brief.streamlit.app/" target="_blank" rel="noopener">공개 앱 시연 열기 ↗</a>
+        </p>
+      </div>
+    </section>
+  </div>
+  <nav class="controls" id="navigation" aria-label="슬라이드 이동" hidden>
+    <output id="position" aria-live="polite" aria-label="현재 슬라이드">1 / 5</output>
+    <div class="page-list" id="page-list">
+      <button type="button" data-slide="0" aria-label="1장 문제">1</button>
+      <button type="button" data-slide="1" aria-label="2장 해결">2</button>
+      <button type="button" data-slide="2" aria-label="3장 구현">3</button>
+      <button type="button" data-slide="3" aria-label="4장 검증">4</button>
+      <button type="button" data-slide="4" aria-label="5장 시연">5</button>
+    </div>
+    <div class="actions">
+      <button type="button" id="previous" aria-label="이전 슬라이드">← 이전</button>
+      <button type="button" id="next" aria-label="다음 슬라이드">다음 →</button>
+      <button type="button" id="fullscreen" aria-label="전체 화면 전환" hidden>전체 화면</button>
+    </div>
+  </nav>
+</main>
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  const pageButtons = [...document.querySelectorAll("#page-list button")];
+  const position = document.getElementById("position");
+  const previous = document.getElementById("previous");
+  const next = document.getElementById("next");
+  const fullscreen = document.getElementById("fullscreen");
+  let current = 0;
+
+  function showSlide(index) {
+    current = Math.min(Math.max(index, 0), slides.length - 1);
+    slides.forEach((slide, slideIndex) => {
+      const visible = slideIndex === current;
+      slide.hidden = !visible;
+      slide.classList.toggle("enter", visible);
+      if (visible) pageButtons[slideIndex].setAttribute("aria-current", "step");
+      else pageButtons[slideIndex].removeAttribute("aria-current");
+    });
+    position.textContent = (current + 1) + " / " + slides.length;
+    previous.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    window.scrollTo(0, 0);
+  }
+
+  pageButtons.forEach(button => {
+    button.addEventListener("click", () => showSlide(Number(button.dataset.slide)));
+  });
+  previous.addEventListener("click", () => showSlide(current - 1));
+  next.addEventListener("click", () => showSlide(current + 1));
+
+  if (document.fullscreenEnabled) {
+    fullscreen.hidden = false;
+    fullscreen.addEventListener("click", async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch {
+        fullscreen.hidden = true;
+      }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      fullscreen.textContent = document.fullscreenElement ? "전체 화면 닫기" : "전체 화면";
+    });
+  }
+
+  document.addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const shortcuts = {
+      ArrowLeft: current - 1, PageUp: current - 1,
+      ArrowRight: current + 1, PageDown: current + 1,
+      Home: 0, End: slides.length - 1,
+    };
+    if (!Object.hasOwn(shortcuts, event.key)) return;
+    event.preventDefault();
+    showSlide(shortcuts[event.key]);
+  });
+
+  document.getElementById("navigation").hidden = false;
+  const initial = slides.findIndex(slide => "#" + slide.id === window.location.hash);
+  showSlide(initial);
+</script>
+</body>
+</html>
