@@ -236,8 +236,6 @@ if st.button("결정 확인", type="primary"):
         if answer:
             st.session_state["decision_inputs"] = inputs
             st.session_state["decision"] = answer
-elif "decision_inputs" in st.session_state and "decision" not in st.session_state:
-    st.info("현재 입력으로 다시 결정 확인을 눌러 주세요.")
 
 decision = st.session_state.get("decision")
 if decision:
@@ -252,7 +250,9 @@ if decision:
     st.text(f"기한 · {decision.deadline}")
 
 st.subheader("리더용 보고 초안")
-if decision is None or not decision.evidence:
+if decision is None and "decision_inputs" in st.session_state:
+    st.info("현재 회의록과 질문으로 다시 결정 확인을 눌러 주세요.")
+elif decision is None or not decision.evidence:
     st.info("현재 회의록과 질문에서 근거가 있는 결정을 확인한 뒤 보고 초안을 만들어 주세요.")
 else:
     style = st.radio("리더 스타일", tuple(LEADER_STYLES), horizontal=True, key="leader_style")
