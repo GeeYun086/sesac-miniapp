@@ -11,6 +11,8 @@ from dotenv import load_dotenv
 from langchain_upstage import ChatUpstage
 from openai import APIError, APIStatusError, ContentFilterFinishReasonError, LengthFinishReasonError
 
+from rag import RagSetupError, answer_policy
+
 # 바꿀 자리: SYSTEM_PROMPT 와 생성 파라미터
 SYSTEM_PROMPT = """[역할]
 너는 회의 결정 상태를 확인하는 도우미다. 질문과 관련된 회의록만 근거로 쓴다.
@@ -233,6 +235,8 @@ def run_feature(feature, *inputs):
         st.error("Solar 가 예상과 다른 응답을 돌려줬습니다. 잠시 뒤 다시 누릅니다.")
     except APIError as error:
         st.error(error_text(error))
+    except RagSetupError as error:
+        st.error(str(error))
     return None
 
 
@@ -250,59 +254,95 @@ st.write("회의록과 질문을 넣으면 결정 상태와 그 근거를 확인
 if not os.getenv("UPSTAGE_API_KEY"):
     st.warning("API 키가 없습니다. " + KEY_HELP)
 
-st.subheader("회의 결정 확인")
-st.button(
-    "가상 예시 채우기",
-    on_click=fill_example,
-    help="현재 회의록과 확인 질문을 가상 예시로 바꿉니다.",
-)
-transcript = st.text_area("회의록", height=220, key="transcript")
-question = st.text_input("확인 질문", placeholder=EXAMPLE_QUESTION, key="question")
-inputs = (transcript.strip(), question.strip())
+meeting_tab, policy_tab = st.tabs(["회의 결정과 보고", "운영 문서 검색"])
 
-if st.session_state.get("decision_inputs") != inputs:
-    st.session_state.pop("decision", None)
-    st.session_state.pop("briefs", None)
+with meeting_tab:
+    st.subheader("회의 결정 확인")
+    st.button(
+        "가상 예시 채우기",
+        on_click=fill_example,
+        help="현재 회의록과 확인 질문을 가상 예시로 바꿉니다.",
+    )
+    transcript = st.text_area("회의록", height=220, key="transcript")
+    question = st.text_input("확인 질문", placeholder=EXAMPLE_QUESTION, key="question")
+    inputs = (transcript.strip(), question.strip())
 
-if st.button("결정 확인", type="primary"):
-    st.session_state.pop("decision", None)
-    st.session_state.pop("briefs", None)
-    if message := missing_input_message(*inputs):
-        st.info(message)
+    if st.session_state.get("decision_inputs") != inputs:
+        st.session_state.pop("decision", None)
+        st.session_state.pop("briefs", None)
+
+    if st.button("결정 확인", type="primary"):
+        st.session_state.pop("decision", None)
+        st.session_state.pop("briefs", None)
+        if message := missing_input_message(*inputs):
+            st.info(message)
+        else:
+            answer = run_feature(feature_1, *inputs)
+            if answer:
+                st.session_state["decision_inputs"] = inputs
+                st.session_state["decision"] = answer
+
+    decision = st.session_state.get("decision")
+    if decision:
+        st.subheader(f"결정 상태 · {decision.status}")
+        st.text(decision.summary)
+        st.subheader("근거 발언")
+        for line in decision.evidence:
+            st.text(line)
+        if not decision.evidence:
+            st.text("확인된 근거 발언이 없습니다.")
+        st.text(f"담당자 · {decision.owner}")
+        st.text(f"기한 · {decision.deadline}")
+
+    st.subheader("리더용 보고 초안")
+    if decision is None and "decision_inputs" in st.session_state:
+        st.info("현재 회의록과 질문으로 다시 결정 확인을 눌러 주세요.")
+    elif decision is None or not decision.evidence:
+        st.info("현재 회의록과 질문에서 근거가 있는 결정을 확인한 뒤 보고 초안을 만들어 주세요.")
     else:
-        answer = run_feature(feature_1, *inputs)
-        if answer:
-            st.session_state["decision_inputs"] = inputs
-            st.session_state["decision"] = answer
+        style = st.radio("리더 스타일", tuple(LEADER_STYLES), horizontal=True, key="leader_style")
+        briefs = st.session_state.setdefault("briefs", {})
+        if st.button("보고 초안 만들기", type="primary"):
+            briefs.pop(style, None)
+            if brief := run_feature(feature_2, decision, style):
+                briefs[style] = brief
 
-decision = st.session_state.get("decision")
-if decision:
-    st.subheader(f"결정 상태 · {decision.status}")
-    st.text(decision.summary)
-    st.subheader("근거 발언")
-    for line in decision.evidence:
-        st.text(line)
-    if not decision.evidence:
-        st.text("확인된 근거 발언이 없습니다.")
-    st.text(f"담당자 · {decision.owner}")
-    st.text(f"기한 · {decision.deadline}")
+        if style in briefs:
+            report, follow_up = briefs[style]
+            st.markdown("**보고 한 줄**")
+            st.text(report)
+            st.markdown("**다음 확인 질문**")
+            st.text(follow_up)
 
-st.subheader("리더용 보고 초안")
-if decision is None and "decision_inputs" in st.session_state:
-    st.info("현재 회의록과 질문으로 다시 결정 확인을 눌러 주세요.")
-elif decision is None or not decision.evidence:
-    st.info("현재 회의록과 질문에서 근거가 있는 결정을 확인한 뒤 보고 초안을 만들어 주세요.")
-else:
-    style = st.radio("리더 스타일", tuple(LEADER_STYLES), horizontal=True, key="leader_style")
-    briefs = st.session_state.setdefault("briefs", {})
-    if st.button("보고 초안 만들기", type="primary"):
-        briefs.pop(style, None)
-        if brief := run_feature(feature_2, decision, style):
-            briefs[style] = brief
+with policy_tab:
+    st.subheader("회의·출시 운영 기준")
+    st.caption("직접 작성한 가상 운영 문서에서 근거를 찾아 답합니다.")
+    policy_question = st.text_input(
+        "운영 기준 질문",
+        placeholder="출시 승인 전에 QA가 충족해야 할 기준은 무엇인가요?",
+        max_chars=400,
+        key="policy_question",
+    ).strip()
 
-    if style in briefs:
-        report, follow_up = briefs[style]
-        st.markdown("**보고 한 줄**")
-        st.text(report)
-        st.markdown("**다음 확인 질문**")
-        st.text(follow_up)
+    policy_result = st.session_state.get("policy_result")
+    if policy_result and policy_result[0] != policy_question:
+        st.session_state.pop("policy_result", None)
+
+    if st.button("운영 문서에서 답 찾기", type="primary"):
+        st.session_state.pop("policy_result", None)
+        if not policy_question:
+            st.info("운영 기준 질문을 입력해 주세요.")
+        elif result := run_feature(answer_policy, policy_question, structured_reply):
+            st.session_state["policy_result"] = (policy_question, result)
+
+    if saved := st.session_state.get("policy_result"):
+        result = saved[1]
+        st.subheader("운영 기준 답변")
+        if result.sources:
+            st.write(result.text)
+            st.subheader("근거 문단")
+            for source in result.sources:
+                st.markdown(f"**{source.document} · 문단 {source.number}**")
+                st.write(source.text)
+        else:
+            st.info(result.text)

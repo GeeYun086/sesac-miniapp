@@ -6,7 +6,7 @@
 
 ## 규칙
 - 작업 전에 requirements.md 를 먼저 읽는다
-- 앱과 자동 평가의 Solar 호출은 app.py의 structured_reply에서 ChatUpstage를 쓴다
+- 앱과 자동 평가의 Solar 답변은 app.py의 structured_reply에서 ChatUpstage를 쓰고, 임베딩은 rag.py에서 UpstageEmbeddings를 쓴다
 - 답, 화면 글, commit 메시지는 한국어로 쓴다
 
 ## 하지 말 것

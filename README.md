@@ -134,6 +134,29 @@ uv run python test_app.py
 - **적용한 곳(파일과 함수)**　`app.py`의 `SYSTEM_PROMPT`, `feature_1`, `structured_reply`. 결정 확인과 리더용 초안 생성, `test_app.py`의 자동 평가가 공통으로 `structured_reply`를 사용합니다.
 - **달라진 점**　판정 예시로 별개 안건의 확정일, QA를 기다리는 출시 보류, 조건부 제안의 후보 날짜를 구분합니다. 한 회의에서 목요일 공지 게시가 확정돼도 출시일은 `보류`와 `미정`으로 표시하고, QA를 통과하면 금요일에 출시하자는 의견만 있으면 `제안`과 기한 `미정`으로 표시합니다. 최종 실제 Solar 비교 4개와 자동 평가 5개를 모두 통과했습니다. [자동 평가 기록](test_log.md)
 
+## RAG 적용
+
+- **적재한 문서**　직접 작성한 가상 문서 [회의 결정 기록](data/회의_결정_기록.txt)과 [출시 준비 기준](data/출시_준비_기준.txt).
+- **청크 개수**　문서 2편, 총 8문단입니다. 빈 줄마다 문단을 나눠 Solar Embedding 2로 임베딩하고 Supabase의 `sesac_miniapp_rag.paragraphs`에 적재했습니다.
+- **검색과 답변**　**운영 문서 검색** 탭에서 Supabase 벡터 유사도 상위 4개 문단을 찾아 Solar로 답합니다. 답변의 근거로 확인된 문단만 문서명, 문단 번호, 원문으로 표시합니다.
+- **막힌 곳**　미니 앱과 수업 실습의 실행 환경이 서로 달랐습니다. 수업 환경의 연결 설정을 받아 문서를 적재하고, 8일차 기업 청크와 섞이지 않게 별도 스키마와 문서 버전을 사용했습니다. 공개 배포의 DB 주소는 Streamlit Secrets에 등록했습니다.
+
+로컬에서 문서를 다시 적재할 때는 `SUPABASE_DB_URL`과 `UPSTAGE_API_KEY`를 실행 환경에 설정한 뒤 `uv run python rag.py`를 실행합니다. 같은 버전을 다시 적재해도 문단이 중복되지 않습니다.
+
+### 실행 화면
+
+**답이 있는 질문 1**　출시 승인 전에 QA가 충족해야 할 기준은 무엇인가요?
+
+![답이 있는 질문 1 · 출시 준비 기준 문단 1](images/rag-q1.png)
+
+**답이 있는 질문 2**　출시 결정이 보류됐을 때 결정 로그에 무엇을 남겨야 하나요?
+
+![답이 있는 질문 2 · 회의 결정 기록 문단 2](images/rag-q2.png)
+
+**답이 없는 질문**　출시를 연기하면 외주 파트너 위약금은 얼마인가요?
+
+![답이 없는 질문 · 문서에서 위약금 답을 찾지 못했다는 안내](images/rag-q3.png)
+
 ## 프롬프트와 수정 이력
 
 Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENTS.md 의 README 자동 기록 규칙).
@@ -150,3 +173,4 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-20 | 5일차 HTML 발표 자료와 3분 대본·시연 순서 작성 | presentation/index.html, presentation/발표-대본.md, README.md | 발표 흐름을 다섯 장으로 구성하고 공개 앱의 실제 Solar 응답과 검증 결과를 기록 |
 | 2026-12-20 | 5일차 자체 피드백 반영과 Solar 재검증 | app.py, test_log.md, README.md | 가상 예시 입력 버튼을 추가하고 버튼의 Solar 호출 0회와 기존 자동 평가 3개 통과를 확인 |
 | 2026-12-20 | 7일차 미니 앱 v2 기법 적용 | AGENTS.md, app.py, pyproject.toml, uv.lock, test_app.py, test_log.md, README.md | ChatUpstage로 전환하고 판정 예시와 구조화 출력을 적용해 자동 평가 5개를 통과 |
+| 2026-12-20 | 11일차 RAG 적용 및 실행 화면 기록 | .env.example, AGENTS.md, app.py, rag.py, data/, images/, pyproject.toml, uv.lock, README.md | 가상 문서 8문단을 Supabase에 적재하고 근거 답변 2건과 근거 없음 1건의 캡처를 추가 |
