@@ -189,6 +189,8 @@ if st.button("결정 확인", type="primary"):
         if answer:
             st.session_state["decision_inputs"] = inputs
             st.session_state["decision"] = answer
+elif "decision_inputs" in st.session_state and "decision" not in st.session_state:
+    st.info("현재 입력으로 다시 결정 확인을 눌러 주세요.")
 
 decision = st.session_state.get("decision")
 if decision:
