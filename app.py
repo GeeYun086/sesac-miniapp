@@ -33,6 +33,10 @@ TEMPERATURE = 0.3  # 낮을수록 같은 입력에 비슷한 답이 나옵니다
 MAX_TOKENS = 2000  # 답 길이의 상한(토큰 수). 작으면 답이 중간에 잘립니다
 
 KEY_HELP = ".env 파일에 UPSTAGE_API_KEY=키 한 줄을 적고 저장합니다. 배포한 앱은 Streamlit Secrets 에 같은 이름으로 넣습니다."
+EXAMPLE_TRANSCRIPT = """기획: 금요일 출시를 제안합니다.
+QA: 핵심 테스트 결과는 목요일에 공유하겠습니다.
+리더: 출시 날짜는 QA 결과를 본 뒤 결정합시다. 출시 담당도 그때 정하겠습니다."""
+EXAMPLE_QUESTION = "금요일 출시가 확정됐나요?"
 STATUSES = ("확정", "제안", "보류", "근거 없음")
 DECISION_FIELDS = {
     "status": {"type": "string", "enum": list(STATUSES)},
@@ -208,6 +212,11 @@ def run_feature(feature, *inputs):
     return None
 
 
+def fill_example():
+    st.session_state["transcript"] = EXAMPLE_TRANSCRIPT
+    st.session_state["question"] = EXAMPLE_QUESTION
+
+
 load_dotenv(".env", override=True)  # 화면을 다시 그릴 때마다 .env 를 다시 읽습니다
 
 # 바꿀 자리: 화면 글(탭 제목, 제목, 설명, 입력 칸 이름, 버튼 글자, 안내 문장)
@@ -218,8 +227,13 @@ if not os.getenv("UPSTAGE_API_KEY"):
     st.warning("API 키가 없습니다. " + KEY_HELP)
 
 st.subheader("회의 결정 확인")
-transcript = st.text_area("회의록", height=220)
-question = st.text_input("확인 질문", placeholder="금요일 출시가 확정됐나요?")
+st.button(
+    "가상 예시 채우기",
+    on_click=fill_example,
+    help="현재 회의록과 확인 질문을 가상 예시로 바꿉니다.",
+)
+transcript = st.text_area("회의록", height=220, key="transcript")
+question = st.text_input("확인 질문", placeholder=EXAMPLE_QUESTION, key="question")
 inputs = (transcript.strip(), question.strip())
 
 if st.session_state.get("decision_inputs") != inputs:
