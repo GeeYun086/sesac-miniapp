@@ -60,11 +60,19 @@ def cited_value(value, evidence):
     return "미정"
 
 
+def missing_input_message(transcript, question):
+    if not transcript.strip():
+        return "회의록을 입력해 주세요."
+    if not question.strip():
+        return "확인 질문을 입력해 주세요."
+    return None
+
+
 # 바꿀 자리: 기능 함수 두 자리. 기능 1은 결정 확인이고 기능 2는 이 아래에 둡니다.
 def feature_1(transcript, question):
+    if message := missing_input_message(transcript, question):
+        raise ValueError(message)
     lines = {number: line for number, line in enumerate(transcript.splitlines(), 1) if line.strip()}
-    if not lines or not question.strip():
-        raise ValueError("회의록과 확인 질문을 입력해 주세요.")
 
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -174,10 +182,8 @@ if st.session_state.get("decision_inputs") != inputs:
 
 if st.button("결정 확인", type="primary"):
     st.session_state.pop("decision", None)
-    if not inputs[0]:
-        st.info("회의록을 입력해 주세요.")
-    elif not inputs[1]:
-        st.info("확인 질문을 입력해 주세요.")
+    if message := missing_input_message(*inputs):
+        st.info(message)
     else:
         answer = run_feature(feature_1, *inputs)
         if answer:
