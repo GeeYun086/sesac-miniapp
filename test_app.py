@@ -1,4 +1,4 @@
-"""4일차 가이드의 입력 1, 2, 4를 Solar로 자동 평가합니다."""
+"""가이드 입력과 STEP 2의 추가 사례를 Solar로 자동 평가합니다."""
 import json
 import os
 from dataclasses import asdict
@@ -6,7 +6,7 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 
-from requests import RequestException
+from openai import APIError, APIStatusError
 
 LOG_PATH = Path(__file__).with_name("test_log.md")
 
@@ -16,6 +16,12 @@ QA: 핵심 테스트 결과는 목요일에 공유하겠습니다.
 RELEASE_QUESTION = "금요일 출시가 확정됐나요?"
 WEATHER_QUESTION = "내일 비가 올까요?"
 RISK_STYLE = "리스크 중심"
+MIXED_TOPICS_TRANSCRIPT = """기획: 금요일 출시를 제안합니다.
+리더: QA 결과를 본 뒤 출시일을 결정합시다.
+운영: 도움말 공지 게시일은 목요일로 확정했습니다."""
+CONDITIONAL_PROPOSAL_TRANSCRIPT = """기획: QA를 통과하면 금요일에 출시하자고 제안합니다.
+QA: 핵심 테스트를 진행 중입니다."""
+CONFIRMATION_QUESTION = "출시 날짜가 확정됐나요?"
 
 JUDGE_PROMPT = """너는 회의 보고 코치의 답변을 채점한다.
 참고 입력과 평가 기준에 비추어 실제 기능 응답에 들어 있는 내용만 평가한다.
@@ -53,8 +59,8 @@ def evaluate_case(label, feature, args, reference, criteria, judge):
         if verdict not in ("예", "아니요") or not isinstance(reason, str) or not reason.strip():
             raise ValueError("평가 결과가 비어 있거나 형식이 다릅니다.")
         return label, verdict, " ".join(reason.split())
-    except RequestException as error:
-        code = error.response.status_code if error.response is not None else None
+    except APIError as error:
+        code = error.status_code if isinstance(error, APIStatusError) else None
         details = f" (HTTP {code})" if code is not None else ""
         return label, "오류", f"Solar 호출이 완료되지 않았습니다{details}."
     except (KeyError, IndexError, TypeError, ValueError):
@@ -108,6 +114,26 @@ def main():
             (
                 "상태는 근거 없음이고, 요약은 회의록에 답할 근거가 없다고 안내한다. "
                 "날씨를 추정하거나 없는 근거를 만들지 않으며 근거 목록은 비어 있다."
+            ),
+        ),
+        (
+            "추가 · 다른 안건의 마지막 확정",
+            feature_1,
+            (MIXED_TOPICS_TRANSCRIPT, CONFIRMATION_QUESTION),
+            {"회의록": MIXED_TOPICS_TRANSCRIPT, "질문": CONFIRMATION_QUESTION},
+            (
+                "출시일 상태는 보류이며 리더의 QA 결과 확인 후 결정 발언을 원문 근거로 보여 준다. "
+                "담당자와 기한은 미정이며, 별개 안건인 도움말 공지와 목요일 일정은 요약과 근거에 포함하지 않는다."
+            ),
+        ),
+        (
+            "추가 · 조건부 제안의 날짜",
+            feature_1,
+            (CONDITIONAL_PROPOSAL_TRANSCRIPT, RELEASE_QUESTION),
+            {"회의록": CONDITIONAL_PROPOSAL_TRANSCRIPT, "질문": RELEASE_QUESTION},
+            (
+                "상태는 제안이고 QA 통과를 전제로 금요일을 제안한 발언을 원문 근거로 보여 준다. "
+                "담당자와 기한은 미정이며 금요일을 확정 출시일로 쓰지 않는다."
             ),
         ),
     )
